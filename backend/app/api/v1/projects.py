@@ -7,9 +7,16 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.database import get_db
-from app.models.monitoring import Project
+from app.models.monitoring import Application, Project
 from app.models.user import User, UserRole
-from app.schemas.projects import ProjectCreateRequest, ProjectResponse, ProjectUpdateRequest
+from app.schemas.projects import (
+    K8sGenerateRequest,
+    K8sGenerateResponse,
+    ProjectCreateRequest,
+    ProjectResponse,
+    ProjectUpdateRequest,
+)
+from app.services.infra_generator import generate_k8s_manifests
 
 router = APIRouter(prefix="/projects", tags=["Projects"])
 
@@ -117,3 +124,27 @@ def delete_project(
     db.delete(project)
     db.commit()
     return None
+
+
+@router.post("/{project_id}/generate-k8s", response_model=K8sGenerateResponse)
+def generate_project_k8s(
+    project_id: str,
+    payload: K8sGenerateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Generate Kubernetes Deployment, Service, and Ingress manifests for an authorized project."""
+    project = _get_authorized_project(project_id, current_user, db)
+    app_query = db.query(Application).filter(Application.project_id == project.id)
+    if payload.application_id:
+        app_query = app_query.filter(Application.id == payload.application_id)
+        apps = app_query.all()
+        if not apps:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Application not found in this project",
+            )
+    else:
+        apps = app_query.order_by(Application.created_at.asc()).all()
+
+    return generate_k8s_manifests(project=project, applications=apps, req=payload)

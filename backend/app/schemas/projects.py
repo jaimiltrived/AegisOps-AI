@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -60,3 +60,36 @@ class ApplicationResponse(BaseModel):
     last_http_status: Optional[int]
     created_at: datetime
     updated_at: datetime
+
+
+class K8sGenerateRequest(BaseModel):
+    application_id: Optional[str] = None
+    namespace: str = Field(
+        default="default",
+        min_length=1,
+        max_length=63,
+        pattern=r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+    )
+    image: str = Field(default="nginx:1.27-alpine", min_length=1, max_length=255)
+    replicas: int = Field(default=2, ge=1, le=20)
+    port: int = Field(default=8080, ge=1, le=65535)
+    enable_ingress: bool = True
+    ingress_host: str = Field(default="app.aegisops.local", min_length=1, max_length=253)
+    cpu_request: str = Field(default="100m", min_length=1, max_length=20)
+    memory_request: str = Field(default="128Mi", min_length=1, max_length=20)
+    cpu_limit: str = Field(default="500m", min_length=1, max_length=20)
+    memory_limit: str = Field(default="512Mi", min_length=1, max_length=20)
+
+
+class K8sManifestItem(BaseModel):
+    filename: str
+    kind: str
+    content: str
+
+
+class K8sGenerateResponse(BaseModel):
+    project_id: str
+    project_name: str
+    namespace: str
+    manifests: List[K8sManifestItem]
+    combined_yaml: str
