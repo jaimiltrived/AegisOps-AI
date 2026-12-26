@@ -11,6 +11,8 @@
 
 AegisOps AI is an open-source DevOps operations center and Site Reliability Engineering (SRE) platform. It unifies infrastructure monitoring, log correlation, event-driven automation, evidence-grounded AI analysis, vulnerability scanning, and policy-controlled recovery in a single web application and REST API.
 
+If this project is useful to you, consider giving it a star. Contributions, bug reports, and feature ideas are welcome—see the [contribution guide](CONTRIBUTING.md).
+
 ## Table of Contents
 
 - [Overview](#overview)
