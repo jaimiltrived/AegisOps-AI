@@ -21,7 +21,6 @@ jobs:
 
           const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
           const release = event.release;
-          const repository = event.repository.full_name;
           const repoUrl = event.repository.html_url;
           const releaseName = release.name || release.tag_name;
           const releaseUrl = release.html_url;
@@ -32,25 +31,33 @@ Release: ${releaseUrl}
 
 ## LinkedIn
 
-I'm building **AegisOps AI**, an open-source DevOps and SRE platform for monitoring, incident response, AI-assisted root-cause analysis, and controlled recovery. The latest release, **${releaseName}**, is available now.
+Incidents rarely have all the clues in one place. I built **AegisOps AI** to bring infrastructure metrics, logs, and incident workflows together, with local AI-assisted analysis and carefully controlled recovery.
 
-Explore the release: ${releaseUrl}
+The latest release, **${releaseName}**, is out: ${releaseUrl}
 
-If this project is useful to your team, please consider starring it and sharing feedback: ${repoUrl}
+It includes Prometheus and Loki integrations, Ollama-assisted root-cause analysis, and automation controls such as dry runs, approvals, and an emergency stop.
+
+If you work in DevOps or SRE, I'd love to hear what would make this more useful in your workflow. Explore the project, share feedback, or contribute: ${repoUrl}
+
+If it looks useful, a star helps other teams find it.
 
 #DevOps #SRE #OpenSource #Automation
 
 ## X
 
-AegisOps AI ${releaseName} is out! Open-source DevOps/SRE monitoring, AI-assisted incident analysis, and controlled recovery. Explore: ${releaseUrl} Star if useful: ${repoUrl} #DevOps #SRE
+AegisOps AI brings metrics, logs, AI-assisted incident analysis & controlled recovery together. ${releaseName} is out: ${releaseUrl} Feedback welcome; star if useful! #DevOps #SRE
 
 ## Reddit
 
-Suggested title: **AegisOps AI ${releaseName}: open-source DevOps/SRE operations platform**
+Suggested title: **I built AegisOps AI to bring monitoring, logs, and safer incident recovery together**
 
-I've been building AegisOps AI to bring monitoring, incident response, AI-assisted root-cause analysis, and controlled recovery together. The latest release is here: ${releaseUrl}
+Hi! I built AegisOps AI, an open-source DevOps/SRE operations platform. It brings monitoring and log signals into incident workflows, and adds local AI-assisted root-cause analysis plus policy-controlled recovery.
 
-I'd appreciate constructive feedback from the DevOps/SRE community. Project: ${repoUrl}
+The latest release (**${releaseName}**) is here: ${releaseUrl}
+
+It uses Prometheus and Loki for observability, Ollama for AI analysis, and includes safeguards such as dry runs, approval requirements, and an emergency stop. I’d appreciate constructive feedback from people working on DevOps/SRE—what would make this useful in your environment?
+
+Project: ${repoUrl} (If it's relevant to you, a star is appreciated.)
 `;
 
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
