@@ -1,4 +1,7 @@
-from datetime import datetime, timezone
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+import secrets
+import time
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -15,10 +18,13 @@ from app.core.security import (
     hash_token,
     verify_password,
 )
+from app.models.notifications_auth import PasswordResetToken
 from app.models.user import AuditLog, RefreshToken, User, UserRole
 from app.schemas.auth import (
     LogoutRequest,
     MessageResponse,
+    PasswordResetConfirmRequest,
+    PasswordResetRequest,
     RefreshTokenRequest,
     TokenResponse,
     UserLoginRequest,
@@ -27,6 +33,20 @@ from app.schemas.auth import (
 )
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+_RESET_RATE_LIMIT: dict[str, list[float]] = defaultdict(list)
+
+
+def _check_reset_rate_limit(key: str, max_requests: int = 5, window_seconds: int = 300) -> None:
+    now = time.time()
+    recent = [ts for ts in _RESET_RATE_LIMIT[key] if now - ts < window_seconds]
+    if len(recent) >= max_requests:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many password reset requests. Please try again later.",
+        )
+    recent.append(now)
+    _RESET_RATE_LIMIT[key] = recent
 
 
 def _record_audit(
@@ -239,3 +259,99 @@ def admin_only_check(
 ):
     """Example RBAC-protected endpoint restricted to Administrators."""
     return MessageResponse(message=f"Administrator access verified for {current_user.username}")
+
+
+@router.post("/password-reset/request", response_model=MessageResponse)
+def request_password_reset(
+    payload: PasswordResetRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Issue a single-use, hashed password reset token without leaking account existence."""
+    client_ip = request.client.host if request.client else "unknown"
+    _check_reset_rate_limit(f"{client_ip}:{payload.email.lower()}")
+
+    user = db.query(User).filter(User.email == payload.email.lower(), User.is_active.is_(True)).first()
+    if user:
+        raw_token = secrets.token_urlsafe(32)
+        db.add(
+            PasswordResetToken(
+                user_id=user.id,
+                token_hash=hash_token(raw_token),
+                expires_at=datetime.now(timezone.utc) + timedelta(minutes=15),
+                used=False,
+            )
+        )
+        _record_audit(
+            db=db,
+            action="user.password_reset.request",
+            resource_type="user",
+            user_id=user.id,
+            resource_id=user.id,
+            details="Password reset token generated (token not logged)",
+            ip_address=client_ip,
+        )
+        db.commit()
+
+    return MessageResponse(
+        message="If an active account exists for that email, password reset instructions have been issued."
+    )
+
+
+@router.post("/password-reset/confirm", response_model=MessageResponse)
+def confirm_password_reset(
+    payload: PasswordResetConfirmRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Validate single-use reset token, update password, revoke refresh tokens, and audit."""
+    token_digest = hash_token(payload.token)
+    record = (
+        db.query(PasswordResetToken)
+        .filter(
+            PasswordResetToken.token_hash == token_digest,
+            PasswordResetToken.used.is_(False),
+        )
+        .first()
+    )
+    if not record:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired password reset token",
+        )
+
+    expires_at = record.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at <= datetime.now(timezone.utc):
+        record.used = True
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired password reset token",
+        )
+
+    user = db.query(User).filter(User.id == record.user_id, User.is_active.is_(True)).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired password reset token")
+
+    user.hashed_password = hash_password(payload.new_password)
+    record.used = True
+
+    # Revoke all active refresh tokens for this user
+    db.query(RefreshToken).filter(
+        RefreshToken.user_id == user.id, RefreshToken.revoked.is_(False)
+    ).update({"revoked": True})
+
+    client_ip = request.client.host if request.client else None
+    _record_audit(
+        db=db,
+        action="user.password_reset.confirm",
+        resource_type="user",
+        user_id=user.id,
+        resource_id=user.id,
+        details="Password updated and active sessions revoked",
+        ip_address=client_ip,
+    )
+    db.commit()
+    return MessageResponse(message="Password has been reset successfully")
