@@ -4,7 +4,9 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
+from app.models.incident import Incident, IncidentEvent
 from app.models.monitoring import Alert, AlertRule
+from app.services.notifications import notify_project_owner
 
 DEFAULT_ALERT_RULES = [
     {
@@ -121,7 +123,77 @@ def evaluate_metric_against_rules(
                     evidence=evidence,
                 )
                 db.add(alert)
+                db.flush()
                 triggered_alerts.append(alert)
+
+                # Auto-create a linked Incident for Critical/High alerts on a project
+                if project_id and rule.severity in ("Critical", "High"):
+                    open_inc = (
+                        db.query(Incident)
+                        .filter(
+                            Incident.project_id == project_id,
+                            Incident.application_id == application_id,
+                            Incident.title == alert.title,
+                            Incident.status.notin_(("Resolved", "Closed")),
+                        )
+                        .first()
+                    )
+                    if not open_inc:
+                        inc = Incident(
+                            project_id=project_id,
+                            application_id=application_id,
+                            alert_id=alert.id,
+                            title=alert.title,
+                            description=f"Automatically created from {rule.severity} alert ({source}).",
+                            severity=rule.severity,
+                            status="Detected",
+                            detection_source="alert_engine",
+                        )
+                        db.add(inc)
+                        db.flush()
+                        db.add(
+                            IncidentEvent(
+                                incident_id=inc.id,
+                                event_type="created",
+                                message=f"Auto-detected from alert: {alert.title}",
+                                metadata_json=evidence,
+                            )
+                        )
+                        notify_project_owner(
+                            db=db,
+                            project_id=project_id,
+                            category="incident",
+                            severity=rule.severity,
+                            title=f"Incident Detected: {alert.title}",
+                            message=f"Automatically created from {rule.severity} alert ({source}).",
+                            resource_type="incident",
+                            resource_id=inc.id,
+                        )
+                        try:
+                            from app.services.automation_engine import emit_and_process_event
+
+                            ev_type = (
+                                "app_health_failed"
+                                if metric_type == "app_unavailable"
+                                else "metric_threshold_breached"
+                            )
+                            emit_and_process_event(
+                                db=db,
+                                event_type=ev_type,
+                                source=source,
+                                project_id=project_id,
+                                dedupe_key=f"{ev_type}:{project_id}:{application_id or target_name}",
+                                payload={
+                                    "incident_id": inc.id,
+                                    "application_id": application_id,
+                                    "target_resource": target_name,
+                                    "metric_type": metric_type,
+                                    "severity": rule.severity,
+                                    "observed_value": value,
+                                },
+                            )
+                        except Exception:
+                            pass
         elif existing_firing:
             existing_firing.status = "resolved"
             existing_firing.resolved_at = datetime.now(timezone.utc)

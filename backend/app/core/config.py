@@ -26,9 +26,30 @@ class Settings(BaseSettings):
 
     # Phase 2: Monitoring Integrations
     PROMETHEUS_URL: str = "http://localhost:9090"
+    LOKI_URL: str = "http://localhost:3100"
     DOCKER_HOST: str | None = None
     HEALTH_CHECK_INTERVAL_SECONDS: int = 30
     HEALTH_CHECK_TIMEOUT_SECONDS: float = 5.0
+
+    # Phase 4: AI Root Cause Analysis (Ollama)
+    OLLAMA_URL: str = "http://localhost:11434"
+    OLLAMA_MODEL: str = "llama3.2:3b"
+    OLLAMA_TIMEOUT_SECONDS: float = 30.0
+
+    # Phase 5: Controlled Self-Healing Engine
+    RECOVERY_EMERGENCY_DISABLE: bool = False
+    RECOVERY_EXECUTION_TIMEOUT_SECONDS: int = 15
+
+    # Phase 6: GitHub Webhook Security
+    GITHUB_WEBHOOK_SECRET: str | None = None
+
+    # Phase 4/9: Kubernetes Integration
+    KUBECONFIG_PATH: str | None = None
+    K8S_NAMESPACE: str = "default"
+
+    # Automation Engine Scheduler
+    AUTOMATION_SCHEDULER_ENABLED: bool = True
+    AUTOMATION_SCHEDULER_TICK_SECONDS: int = 30
 
     model_config = SettingsConfigDict(
         env_file=".env",
