@@ -93,8 +93,13 @@ class DockerMonitorService:
                 except Exception:
                     pass
 
-            image_tags = getattr(container.image, "tags", None) or []
-            image_name = image_tags[0] if image_tags else str(getattr(container.image, "id", "unknown"))[:19]
+            image_name = attrs.get("Config", {}).get("Image")
+            if not image_name:
+                try:
+                    image_tags = getattr(container.image, "tags", None) or []
+                    image_name = image_tags[0] if image_tags else str(getattr(container.image, "id", "unknown"))[:19]
+                except Exception:
+                    image_name = str(attrs.get("Image", "unknown"))[:19]
 
             items.append(
                 ContainerMetricItem(

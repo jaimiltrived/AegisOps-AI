@@ -59,9 +59,19 @@ class PrometheusService:
                 collected_at=collected_at,
             )
 
+        if cpu_val is None:
+            _, cpu_val, _ = self.query_instant(
+                "avg(rate(process_cpu_seconds_total[1m])) * 100"
+            )
+
         _, mem_val, _ = self.query_instant(
             "(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100"
         )
+        if mem_val is None:
+            _, mem_val, _ = self.query_instant(
+                "(avg(go_memstats_heap_alloc_bytes) / avg(go_memstats_heap_sys_bytes)) * 100"
+            )
+
         _, up_val, _ = self.query_instant("count(up == 1)")
 
         return PrometheusOverviewResponse(
