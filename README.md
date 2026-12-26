@@ -2,84 +2,61 @@
 
 > **Detect. Understand. Recover. Learn.**
 
-An open-source, AI-powered DevOps automation, infrastructure monitoring, incident investigation, and self-healing platform.
+An open-source, AI-powered DevOps automation, infrastructure monitoring, incident investigation, and controlled self-healing platform.
 
 ## Overview
 
-AegisOps AI helps developers, DevOps engineers, and SRE teams monitor applications, investigate infrastructure incidents, identify security vulnerabilities, and execute safe, human-approved recovery operations from a unified control plane.
+AegisOps AI brings infrastructure monitoring, log correlation, AI-assisted root cause analysis, CI/CD deployment verification, DevSecOps scanning, and policy-controlled recovery into one unified control plane.
 
-## Project Status: Phase 1 (Foundation — `v0.1.0`)
+## Key Features
 
-Currently implemented in Phase 1:
-- **Backend (`FastAPI`)**: Modular REST API (`/api/v1`), health check endpoint, JWT access + refresh token authentication, `bcrypt` password hashing, Role-Based Access Control (RBAC), and SQLAlchemy 2.0 + Alembic migrations.
-- **Database (`PostgreSQL`)**: Relational schema for users, refresh tokens, and authentication audit logs.
-- **Frontend (`React` + `TypeScript` + `Vite` + `Tailwind CSS`)**: Dark-themed DevOps console with Login, Registration, and Main Dashboard (with explicit Demo Mode distinction).
-- **Containerization**: `Dockerfile`s for backend and frontend plus `docker-compose.yml` for local orchestration.
+- **Authentication & RBAC:** JWT access/refresh token rotation, `bcrypt` password hashing, audit logging, and 5 role tiers (`Administrator`, `Project Owner`, `DevOps Engineer`, `Developer`, `Viewer`).
+- **Infrastructure & Application Monitoring:** Project & Application CRUD, scheduled/manual HTTP health checks, read-only Docker Engine monitoring, Prometheus metrics, and configurable threshold alerts.
+- **Incident Management & Loki Logs:** Full incident lifecycle state machine, timeline events, investigation notes, and Loki LogQL correlation.
+- **AI Root Cause Analysis (Ollama):** Evidence-grounded RCA generating structured hypotheses, confidence scores, cited evidence, and uncertainty notes without fabricating measurements.
+- **Controlled Self-Healing Engine:** Allowlisted action catalog, non-self-approval RBAC gate, dry-run mode, atomic concurrency guard, emergency kill switch, and post-recovery health verification.
+- **CI/CD & DevSecOps:** GitHub Actions workflow, HMAC-SHA256 verified deployment webhooks with replay protection, post-deploy health verification, and Trivy vulnerability scanning.
+- **Resource, Cost & Reliability Intelligence:** CPU/RAM/storage trends, local cost estimation (labelled as estimates), MTTD/MTTR/Deployment & Recovery Effectiveness reports, plus Kubernetes, Terraform, and Ansible IaC examples.
 
 ## Architecture
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the system architecture, security boundaries, and module roadmap.
+```
++-----------------------+        REST / JSON        +------------------------+
+|   React + Vite UI     | <-----------------------> |   FastAPI Backend      |
+|   (TypeScript)        |    JWT Bearer Auth        |   (/api/v1)            |
++-----------------------+                           +-----------+------------+
+                                                                |
+        +-------------------+-------------------+---------------+---------------+
+        v                   v                   v               v               v
++---------------+   +---------------+   +---------------+  +---------+  +--------------+
+| PostgreSQL /  |   |  Prometheus   |   |     Loki      |  | Ollama  |  | Docker /     |
+| SQLAlchemy    |   |  Metrics      |   |     Logs      |  | Local   |  | Trivy CLI    |
++---------------+   +---------------+   +---------------+  +---------+  +--------------+
+```
+
+## Documentation
+
+- [Installation Guide](INSTALLATION.md)
+- [Architecture](ARCHITECTURE.md)
+- [API Documentation](API_DOCUMENTATION.md)
+- [Development Guide](DEVELOPMENT.md)
+- [Contributing](CONTRIBUTING.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Security Policy](SECURITY.md)
+- [Roadmap](ROADMAP.md) & [Changelog](CHANGELOG.md)
 
 ## Quick Start
 
-### 1. Environment Setup
-
 ```bash
+git clone https://github.com/jaimiltrived/AegisOps-AI.git
+cd AegisOps-AI
 cp .env.example .env
-```
-
-Update `JWT_SECRET_KEY` and database credentials in `.env` before running in shared environments.
-
-### 2. Run with Docker Compose
-
-```bash
 docker compose up --build
 ```
 
-- Frontend: `http://localhost:5173`
-- Backend API: `http://localhost:8000`
-- OpenAPI Docs: `http://localhost:8000/docs`
-
-### 3. Local Development (Without Docker)
-
-#### Backend
-
-```bash
-cd backend
-python -m venv .venv
-# Windows PowerShell:
-.venv\Scripts\Activate.ps1
-# macOS/Linux:
-# source .venv/bin/activate
-
-pip install -r requirements.txt
-alembic upgrade head
-uvicorn app.main:app --reload --port 8000
-```
-
-#### Frontend
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-## Running Tests
-
-### Backend Tests
-
-```bash
-cd backend
-pytest -v
-```
-
-### Frontend Tests
-
-```bash
-cd frontend
-npm test
-```
+- Frontend UI: `http://localhost:5173`
+- Backend API & Swagger Docs: `http://localhost:8000/docs`
+- Sample Failure-Injection Demo App: `http://localhost:8081/health`
 
 ## Maintainer
 
