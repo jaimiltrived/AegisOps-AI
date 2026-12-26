@@ -1,0 +1,40 @@
+---
+- name: Harden Linux Host for AegisOps AI
+  hosts: aegisops_nodes
+  become: true
+  tasks:
+    - name: Ensure UFW firewall is installed
+      apt:
+        name: ufw
+        state: present
+        update_cache: true
+
+    - name: Allow SSH, HTTP, HTTPS, and AegisOps UI/API ports
+      ufw:
+        rule: allow
+        port: "{{ item }}"
+        proto: tcp
+      loop:
+        - "22"
+        - "80"
+        - "443"
+        - "5173"
+        - "8000"
+
+    - name: Enable UFW default deny incoming
+      ufw:
+        state: enabled
+        policy: deny
+
+    - name: Disable SSH password authentication
+      lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: "^#?PasswordAuthentication"
+        line: "PasswordAuthentication no"
+      notify: Restart SSH
+
+  handlers:
+    - name: Restart SSH
+      service:
+        name: ssh
+        state: restarted

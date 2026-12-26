@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: aegisops-postgres
+  namespace: aegisops
+spec:
+  serviceName: aegisops-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: aegisops-postgres
+  template:
+    metadata:
+      labels:
+        app: aegisops-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - secretRef:
+                name: aegisops-secrets
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: pgdata
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 10Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aegisops-postgres
+  namespace: aegisops
+spec:
+  selector:
+    app: aegisops-postgres
+  ports:
+    - port: 5432
+      targetPort: 5432

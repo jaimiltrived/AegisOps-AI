@@ -1,0 +1,25 @@
+---
+- name: Bootstrap AegisOps Monitoring Stack (Prometheus & Loki)
+  hosts: aegisops_nodes
+  become: true
+  tasks:
+    - name: Create monitoring configuration directories
+      file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - /opt/aegisops/monitoring/prometheus
+        - /opt/aegisops/monitoring/loki
+
+    - name: Copy Prometheus configuration
+      copy:
+        src: ../../monitoring/prometheus/prometheus.yml
+        dest: /opt/aegisops/monitoring/prometheus/prometheus.yml
+        mode: "0644"
+
+    - name: Copy Loki configuration
+      copy:
+        src: ../../monitoring/loki/loki-config.yml
+        dest: /opt/aegisops/monitoring/loki/loki-config.yml
+        mode: "0644"

@@ -1,0 +1,108 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aegisops-backend
+  namespace: aegisops
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: aegisops-backend
+  template:
+    metadata:
+      labels:
+        app: aegisops-backend
+    spec:
+      containers:
+        - name: backend
+          image: ghcr.io/jaimiltrived/aegisops-backend:v0.7.0
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: aegisops-config
+            - secretRef:
+                name: aegisops-secrets
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aegisops-backend
+  namespace: aegisops
+spec:
+  selector:
+    app: aegisops-backend
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aegisops-frontend
+  namespace: aegisops
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: aegisops-frontend
+  template:
+    metadata:
+      labels:
+        app: aegisops-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: ghcr.io/jaimiltrived/aegisops-frontend:v0.7.0
+          ports:
+            - containerPort: 5173
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aegisops-frontend
+  namespace: aegisops
+spec:
+  selector:
+    app: aegisops-frontend
+  ports:
+    - port: 80
+      targetPort: 5173
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: aegisops-ingress
+  namespace: aegisops
+spec:
+  rules:
+    - host: aegisops.example.com
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: aegisops-backend
+                port:
+                  number: 8000
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: aegisops-frontend
+                port:
+                  number: 80
