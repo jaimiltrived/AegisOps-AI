@@ -16,6 +16,7 @@ dist/
 # Environment
 .env
 .env.local
+.kube-kind-config
 
 # IDE
 .vscode/

@@ -5,6 +5,8 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
+COPY --from=ghcr.io/aquasecurity/trivy:0.58.2 /usr/local/bin/trivy /usr/local/bin/trivy
+
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
