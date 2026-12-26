@@ -1,0 +1,57 @@
+name: Release Promotion Drafts
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  create-drafts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Add social post drafts to the run summary
+        env:
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+          GITHUB_STEP_SUMMARY: ${{ github.step_summary }}
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+
+          const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+          const release = event.release;
+          const repository = event.repository.full_name;
+          const repoUrl = event.repository.html_url;
+          const releaseName = release.name || release.tag_name;
+          const releaseUrl = release.html_url;
+
+          const summary = `# Promotion drafts: ${releaseName}
+
+Release: ${releaseUrl}
+
+## LinkedIn
+
+I'm building **AegisOps AI**, an open-source DevOps and SRE platform for monitoring, incident response, AI-assisted root-cause analysis, and controlled recovery. The latest release, **${releaseName}**, is available now.
+
+Explore the release: ${releaseUrl}
+
+If this project is useful to your team, please consider starring it and sharing feedback: ${repoUrl}
+
+#DevOps #SRE #OpenSource #Automation
+
+## X
+
+AegisOps AI ${releaseName} is out! Open-source DevOps/SRE monitoring, AI-assisted incident analysis, and controlled recovery. Explore: ${releaseUrl} Star if useful: ${repoUrl} #DevOps #SRE
+
+## Reddit
+
+Suggested title: **AegisOps AI ${releaseName}: open-source DevOps/SRE operations platform**
+
+I've been building AegisOps AI to bring monitoring, incident response, AI-assisted root-cause analysis, and controlled recovery together. The latest release is here: ${releaseUrl}
+
+I'd appreciate constructive feedback from the DevOps/SRE community. Project: ${repoUrl}
+`;
+
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+          NODE
