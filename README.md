@@ -2,6 +2,13 @@
 
 **Detect. Understand. Recover. Learn.**
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![CI/CD](https://github.com/jaimiltrived/AegisOps-AI/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/jaimiltrived/AegisOps-AI/actions/workflows/ci-cd.yml)
+[![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=111827)](https://react.dev/)
+[![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
+
 AegisOps AI is an open-source DevOps operations center and Site Reliability Engineering (SRE) platform. It unifies infrastructure monitoring, log correlation, event-driven automation, evidence-grounded AI analysis, vulnerability scanning, and policy-controlled recovery in a single web application and REST API.
 
 ## Table of Contents
