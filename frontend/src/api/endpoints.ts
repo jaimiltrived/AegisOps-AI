@@ -1,16 +1,39 @@
 import { apiClient } from "./client";
 import type {
+  AIAnalysis,
   AlertItem,
   AlertRule,
   Application,
+  AutomationControl,
+  AutomationExecution,
+  AutomationOverview,
+  AutomationRule,
+  CostEstimate,
   DashboardOverview,
+  Deployment,
   DockerMonitoringResponse,
   HealthResponse,
+  Incident,
+  IncidentDetail,
+  K8sEventsResponse,
+  K8sGenerateRequest,
+  K8sGenerateResponse,
+  K8sPodsResponse,
   MetricSnapshot,
   MonitoringOverview,
+  NotificationItem,
   Project,
+  RecoveryActionCatalogItem,
+  RecoveryExecution,
+  RecoveryRequest,
+  ReliabilityReport,
+  ReportsOverview,
+  ResourceIntelligence,
+  ScheduledJob,
+  SecurityScan,
   TokenResponse,
   User,
+  Vulnerability,
 } from "../types";
 
 export const authApi = {
@@ -62,6 +85,16 @@ export const projectsApi = {
   },
   remove: async (projectId: string): Promise<void> => {
     await apiClient.delete(`/projects/${projectId}`);
+  },
+  generateK8s: async (
+    projectId: string,
+    payload: K8sGenerateRequest
+  ): Promise<K8sGenerateResponse> => {
+    const { data } = await apiClient.post<K8sGenerateResponse>(
+      `/projects/${projectId}/generate-k8s`,
+      payload
+    );
+    return data;
   },
 };
 
@@ -123,6 +156,270 @@ export const monitoringApi = {
   },
   alerts: async (): Promise<AlertItem[]> => {
     const { data } = await apiClient.get<AlertItem[]>("/monitoring/alerts");
+    return data;
+  },
+};
+
+export const incidentsApi = {
+  list: async (params?: { status_filter?: string; severity?: string }): Promise<Incident[]> => {
+    const { data } = await apiClient.get<Incident[]>("/incidents", { params });
+    return data;
+  },
+  get: async (incidentId: string): Promise<IncidentDetail> => {
+    const { data } = await apiClient.get<IncidentDetail>(`/incidents/${incidentId}`);
+    return data;
+  },
+  create: async (payload: {
+    project_id: string;
+    application_id?: string;
+    title: string;
+    description?: string;
+    severity: string;
+  }): Promise<IncidentDetail> => {
+    const { data } = await apiClient.post<IncidentDetail>("/incidents", payload);
+    return data;
+  },
+  updateStatus: async (incidentId: string, status: string, note?: string): Promise<IncidentDetail> => {
+    const { data } = await apiClient.patch<IncidentDetail>(`/incidents/${incidentId}/status`, {
+      status,
+      note,
+    });
+    return data;
+  },
+  investigate: async (incidentId: string): Promise<IncidentDetail> => {
+    const { data } = await apiClient.post<IncidentDetail>(`/incidents/${incidentId}/investigate`);
+    return data;
+  },
+  addNote: async (incidentId: string, message: string): Promise<void> => {
+    await apiClient.post(`/incidents/${incidentId}/notes`, { message });
+  },
+};
+
+export const aiApi = {
+  analyzeIncident: async (incidentId: string): Promise<AIAnalysis> => {
+    const { data } = await apiClient.post<AIAnalysis>("/ai/analyze-incident", {
+      incident_id: incidentId,
+    });
+    return data;
+  },
+  listForIncident: async (incidentId: string): Promise<AIAnalysis[]> => {
+    const { data } = await apiClient.get<AIAnalysis[]>(`/ai/incidents/${incidentId}/analyses`);
+    return data;
+  },
+};
+
+export const recoveryApi = {
+  actions: async (): Promise<{
+    emergency_disabled: boolean;
+    actions: RecoveryActionCatalogItem[];
+  }> => {
+    const { data } = await apiClient.get("/recovery/actions");
+    return data;
+  },
+  requests: async (): Promise<RecoveryRequest[]> => {
+    const { data } = await apiClient.get<RecoveryRequest[]>("/recovery/requests");
+    return data;
+  },
+  createRequest: async (payload: {
+    project_id: string;
+    incident_id?: string;
+    application_id?: string;
+    action_type: string;
+    target_resource: string;
+    dry_run: boolean;
+  }): Promise<RecoveryRequest> => {
+    const { data } = await apiClient.post<RecoveryRequest>("/recovery/requests", payload);
+    return data;
+  },
+  approve: async (requestId: string): Promise<RecoveryRequest> => {
+    const { data } = await apiClient.post<RecoveryRequest>(`/recovery/requests/${requestId}/approve`);
+    return data;
+  },
+  reject: async (requestId: string): Promise<RecoveryRequest> => {
+    const { data } = await apiClient.post<RecoveryRequest>(`/recovery/requests/${requestId}/reject`);
+    return data;
+  },
+  execute: async (requestId: string): Promise<RecoveryExecution> => {
+    const { data } = await apiClient.post<RecoveryExecution>(`/recovery/requests/${requestId}/execute`);
+    return data;
+  },
+  toggleEmergencyStop: async (disabled: boolean): Promise<{ emergency_disabled: boolean }> => {
+    const { data } = await apiClient.post("/recovery/emergency-stop", { disabled });
+    return data;
+  },
+};
+
+export const deploymentsApi = {
+  list: async (): Promise<Deployment[]> => {
+    const { data } = await apiClient.get<Deployment[]>("/deployments");
+    return data;
+  },
+  create: async (payload: {
+    project_id: string;
+    application_id?: string;
+    repository: string;
+    branch: string;
+    commit_sha: string;
+    image_tag: string;
+    environment: string;
+    build_status: string;
+    deployment_status: string;
+  }): Promise<Deployment> => {
+    const { data } = await apiClient.post<Deployment>("/deployments", payload);
+    return data;
+  },
+};
+
+export const securityApi = {
+  scans: async (): Promise<SecurityScan[]> => {
+    const { data } = await apiClient.get<SecurityScan[]>("/security/scans");
+    return data;
+  },
+  runScan: async (payload: {
+    project_id: string;
+    target: string;
+    scan_type: string;
+  }): Promise<SecurityScan> => {
+    const { data } = await apiClient.post<SecurityScan>("/security/scans", payload);
+    return data;
+  },
+  vulnerabilities: async (severity?: string): Promise<Vulnerability[]> => {
+    const { data } = await apiClient.get<Vulnerability[]>("/security/vulnerabilities", {
+      params: severity ? { severity } : undefined,
+    });
+    return data;
+  },
+};
+
+export const analyticsApi = {
+  resources: async (windowHours = 24): Promise<ResourceIntelligence> => {
+    const { data } = await apiClient.get<ResourceIntelligence>("/analytics/resources", {
+      params: { window_hours: windowHours },
+    });
+    return data;
+  },
+  costs: async (windowHours = 24): Promise<CostEstimate> => {
+    const { data } = await apiClient.get<CostEstimate>("/analytics/costs", {
+      params: { window_hours: windowHours },
+    });
+    return data;
+  },
+};
+
+export const reportsApi = {
+  overview: async (): Promise<ReportsOverview> => {
+    const { data } = await apiClient.get<ReportsOverview>("/reports/overview");
+    return data;
+  },
+  reliability: async (): Promise<ReliabilityReport> => {
+    const { data } = await apiClient.get<ReliabilityReport>("/reports/reliability");
+    return data;
+  },
+};
+
+export const notificationsApi = {
+  list: async (unreadOnly = false): Promise<NotificationItem[]> => {
+    const { data } = await apiClient.get<NotificationItem[]>("/notifications", {
+      params: unreadOnly ? { unread_only: true } : undefined,
+    });
+    return data;
+  },
+  markRead: async (id: string): Promise<NotificationItem> => {
+    const { data } = await apiClient.patch<NotificationItem>(`/notifications/${id}/read`);
+    return data;
+  },
+  markAllRead: async (): Promise<{ marked_read: number }> => {
+    const { data } = await apiClient.post("/notifications/read-all");
+    return data;
+  },
+};
+
+export const k8sApi = {
+  pods: async (namespace?: string): Promise<K8sPodsResponse> => {
+    const { data } = await apiClient.get<K8sPodsResponse>("/k8s/pods", {
+      params: namespace ? { namespace } : undefined,
+    });
+    return data;
+  },
+  events: async (namespace?: string): Promise<K8sEventsResponse> => {
+    const { data } = await apiClient.get<K8sEventsResponse>("/k8s/events", {
+      params: namespace ? { namespace } : undefined,
+    });
+    return data;
+  },
+};
+
+export const automationApi = {
+  overview: async (): Promise<AutomationOverview> => {
+    const { data } = await apiClient.get<AutomationOverview>("/automation/overview");
+    return data;
+  },
+  listRules: async (): Promise<AutomationRule[]> => {
+    const { data } = await apiClient.get<AutomationRule[]>("/automation/rules");
+    return data;
+  },
+  createRule: async (payload: {
+    name: string;
+    description?: string;
+    trigger_event: string;
+    actions: string[];
+    risk_level: "low" | "medium" | "high";
+    approval_policy: string;
+    cooldown_seconds: number;
+  }): Promise<AutomationRule> => {
+    const { data } = await apiClient.post<AutomationRule>("/automation/rules", payload);
+    return data;
+  },
+  toggleRule: async (id: string): Promise<AutomationRule> => {
+    const { data } = await apiClient.post<AutomationRule>(`/automation/rules/${id}/toggle`);
+    return data;
+  },
+  pauseRule: async (id: string): Promise<AutomationRule> => {
+    const { data } = await apiClient.post<AutomationRule>(`/automation/rules/${id}/pause`);
+    return data;
+  },
+  testRule: async (id: string, dryRun = true): Promise<AutomationExecution[]> => {
+    const { data } = await apiClient.post<AutomationExecution[]>(`/automation/rules/${id}/test`, {
+      dry_run: dryRun,
+      payload: {},
+    });
+    return data;
+  },
+  deleteRule: async (id: string): Promise<void> => {
+    await apiClient.delete(`/automation/rules/${id}`);
+  },
+  listExecutions: async (status?: string): Promise<AutomationExecution[]> => {
+    const { data } = await apiClient.get<AutomationExecution[]>("/automation/executions", {
+      params: status ? { status } : undefined,
+    });
+    return data;
+  },
+  listJobs: async (): Promise<ScheduledJob[]> => {
+    const { data } = await apiClient.get<ScheduledJob[]>("/automation/jobs");
+    return data;
+  },
+  runJob: async (id: string): Promise<ScheduledJob> => {
+    const { data } = await apiClient.post<ScheduledJob>(`/automation/jobs/${id}/run`);
+    return data;
+  },
+  toggleJob: async (id: string): Promise<ScheduledJob> => {
+    const { data } = await apiClient.post<ScheduledJob>(`/automation/jobs/${id}/toggle`);
+    return data;
+  },
+  setEmergencyStop: async (enabled: boolean): Promise<AutomationControl> => {
+    const { data } = await apiClient.post<AutomationControl>(
+      "/automation/control/emergency-stop",
+      null,
+      { params: { enabled } }
+    );
+    return data;
+  },
+  setGlobalPause: async (paused: boolean): Promise<AutomationControl> => {
+    const { data } = await apiClient.post<AutomationControl>(
+      "/automation/control/pause",
+      null,
+      { params: { paused } }
+    );
     return data;
   },
 };

@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, FolderPlus, Plus, Trash2 } from "lucide-react";
+import { Activity, Box, Check, Copy, Download, FolderPlus, Plus, Trash2 } from "lucide-react";
 import { applicationsApi, projectsApi } from "../../api/endpoints";
+import type { K8sGenerateResponse } from "../../types";
 import { StatusBadge } from "../StatusBadge";
 
 export const ProjectsPanel: React.FC = () => {
@@ -14,6 +15,17 @@ export const ProjectsPanel: React.FC = () => {
   const [appName, setAppName] = useState("");
   const [appEnv, setAppEnv] = useState<"production" | "staging" | "development">("production");
   const [appUrl, setAppUrl] = useState("");
+
+  const [k8sAppId, setK8sAppId] = useState<string>("");
+  const [k8sNamespace, setK8sNamespace] = useState("default");
+  const [k8sImage, setK8sImage] = useState("nginx:1.27-alpine");
+  const [k8sReplicas, setK8sReplicas] = useState(2);
+  const [k8sPort, setK8sPort] = useState(8080);
+  const [k8sEnableIngress, setK8sEnableIngress] = useState(true);
+  const [k8sHost, setK8sHost] = useState("app.aegisops.local");
+  const [generatedK8s, setGeneratedK8s] = useState<K8sGenerateResponse | null>(null);
+  const [activeManifestTab, setActiveManifestTab] = useState<string>("all");
+  const [copiedYaml, setCopiedYaml] = useState(false);
 
   const projectsQuery = useQuery({
     queryKey: ["projects"],
@@ -76,6 +88,60 @@ export const ProjectsPanel: React.FC = () => {
       qc.invalidateQueries({ queryKey: ["monitoring-overview"] });
     },
   });
+
+  const generateK8sMut = useMutation({
+    mutationFn: (payload: Parameters<typeof projectsApi.generateK8s>[1]) =>
+      projectsApi.generateK8s(activeProjectId!, payload),
+    onSuccess: (res) => {
+      setGeneratedK8s(res);
+      setActiveManifestTab("all");
+      setCopiedYaml(false);
+    },
+  });
+
+  const handleGenerateK8s = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeProjectId) return;
+    generateK8sMut.mutate({
+      application_id: k8sAppId || null,
+      namespace: k8sNamespace.trim() || "default",
+      image: k8sImage.trim() || "nginx:1.27-alpine",
+      replicas: Number(k8sReplicas) || 2,
+      port: Number(k8sPort) || 8080,
+      enable_ingress: k8sEnableIngress,
+      ingress_host: k8sHost.trim() || "app.aegisops.local",
+    });
+  };
+
+  const displayedYaml =
+    !generatedK8s
+      ? ""
+      : activeManifestTab === "all"
+      ? generatedK8s.combined_yaml
+      : generatedK8s.manifests.find((m) => m.filename === activeManifestTab)?.content ??
+        generatedK8s.combined_yaml;
+
+  const handleCopyYaml = async () => {
+    if (!displayedYaml) return;
+    await navigator.clipboard.writeText(displayedYaml);
+    setCopiedYaml(true);
+    setTimeout(() => setCopiedYaml(false), 2000);
+  };
+
+  const handleDownloadYaml = () => {
+    if (!displayedYaml || !generatedK8s) return;
+    const filename =
+      activeManifestTab === "all"
+        ? `${generatedK8s.project_name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-k8s.yaml`
+        : activeManifestTab;
+    const blob = new Blob([displayedYaml], { type: "text/yaml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const handleCreateProject = (e: React.FormEvent) => {
     e.preventDefault();
@@ -279,6 +345,193 @@ export const ProjectsPanel: React.FC = () => {
                   <p className="text-xs text-slate-500">
                     No applications registered in this project yet.
                   </p>
+                )}
+              </div>
+
+              <div className="mt-6 border-t border-slate-800 pt-5">
+                <div className="flex items-center gap-2">
+                  <Box className="h-4 w-4 text-cyan-400" />
+                  <h4 className="text-sm font-semibold text-slate-100">
+                    Kubernetes Infrastructure Generator
+                  </h4>
+                </div>
+                <p className="mt-1 text-xs text-slate-400">
+                  Generate security-hardened Kubernetes Deployment, Service, and Ingress manifests
+                  from this project&apos;s registered applications.
+                </p>
+
+                <form
+                  onSubmit={handleGenerateK8s}
+                  className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                >
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-slate-400">
+                      Target Application
+                    </label>
+                    <select
+                      aria-label="Target application"
+                      value={k8sAppId}
+                      onChange={(e) => setK8sAppId(e.target.value)}
+                      className="w-full rounded-lg border border-slate-700 bg-navy-950 px-3 py-2 text-xs text-slate-100"
+                    >
+                      <option value="">All project applications</option>
+                      {(appsQuery.data || []).map((app) => (
+                        <option key={app.id} value={app.id}>
+                          {app.name} ({app.environment})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-slate-400">
+                      Namespace
+                    </label>
+                    <input
+                      type="text"
+                      value={k8sNamespace}
+                      onChange={(e) => setK8sNamespace(e.target.value)}
+                      placeholder="default"
+                      className="w-full rounded-lg border border-slate-700 bg-navy-950 px-3 py-2 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-slate-400">
+                      Container Image
+                    </label>
+                    <input
+                      type="text"
+                      value={k8sImage}
+                      onChange={(e) => setK8sImage(e.target.value)}
+                      placeholder="nginx:1.27-alpine"
+                      className="w-full rounded-lg border border-slate-700 bg-navy-950 px-3 py-2 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-slate-400">
+                      Replicas
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={20}
+                      value={k8sReplicas}
+                      onChange={(e) => setK8sReplicas(Number(e.target.value))}
+                      className="w-full rounded-lg border border-slate-700 bg-navy-950 px-3 py-2 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-slate-400">
+                      Container / Service Port
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={65535}
+                      value={k8sPort}
+                      onChange={(e) => setK8sPort(Number(e.target.value))}
+                      className="w-full rounded-lg border border-slate-700 bg-navy-950 px-3 py-2 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-slate-400">
+                      Ingress Host
+                    </label>
+                    <input
+                      type="text"
+                      value={k8sHost}
+                      onChange={(e) => setK8sHost(e.target.value)}
+                      disabled={!k8sEnableIngress}
+                      placeholder="app.aegisops.local"
+                      className="w-full rounded-lg border border-slate-700 bg-navy-950 px-3 py-2 text-xs text-slate-100 disabled:opacity-50 focus:border-cyan-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between sm:col-span-2 lg:col-span-3">
+                    <label className="inline-flex items-center gap-2 text-xs text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={k8sEnableIngress}
+                        onChange={(e) => setK8sEnableIngress(e.target.checked)}
+                        className="rounded border-slate-700 bg-navy-950 text-cyan-500"
+                      />
+                      Include Kubernetes Ingress manifest
+                    </label>
+
+                    <button
+                      type="submit"
+                      disabled={generateK8sMut.isPending}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:from-blue-500 hover:to-indigo-500 disabled:opacity-50"
+                    >
+                      <Box className="h-3.5 w-3.5" />
+                      {generateK8sMut.isPending ? "Generating..." : "Generate K8s Manifests"}
+                    </button>
+                  </div>
+                </form>
+
+                {generatedK8s && (
+                  <div className="mt-4 rounded-xl border border-slate-800 bg-navy-950/90 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setActiveManifestTab("all")}
+                          className={`rounded-lg px-2.5 py-1 text-xs font-medium ${
+                            activeManifestTab === "all"
+                              ? "bg-blue-600/25 text-cyan-300 border border-blue-500/40"
+                              : "text-slate-400 hover:bg-navy-800"
+                          }`}
+                        >
+                          All-in-One ({generatedK8s.manifests.length})
+                        </button>
+                        {generatedK8s.manifests.map((m) => (
+                          <button
+                            key={m.filename}
+                            type="button"
+                            onClick={() => setActiveManifestTab(m.filename)}
+                            className={`rounded-lg px-2.5 py-1 text-xs font-medium ${
+                              activeManifestTab === m.filename
+                                ? "bg-blue-600/25 text-cyan-300 border border-blue-500/40"
+                                : "text-slate-400 hover:bg-navy-800"
+                            }`}
+                          >
+                            {m.filename}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handleCopyYaml}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-navy-800 px-2.5 py-1 text-xs text-slate-200 hover:bg-navy-700"
+                        >
+                          {copiedYaml ? (
+                            <Check className="h-3.5 w-3.5 text-emerald-400" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" />
+                          )}
+                          {copiedYaml ? "Copied" : "Copy"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleDownloadYaml}
+                          className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-xs text-cyan-300 hover:bg-cyan-500/20"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          Download YAML
+                        </button>
+                      </div>
+                    </div>
+
+                    <pre className="mt-3 max-h-80 overflow-auto rounded-lg bg-slate-950 p-3 font-mono text-xs leading-relaxed text-cyan-100">
+                      {displayedYaml}
+                    </pre>
+                  </div>
                 )}
               </div>
             </>
