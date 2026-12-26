@@ -415,7 +415,9 @@ describe("AegisOps AI Frontend Phase 1 & Phase 2", () => {
     vi.mocked(incidentsApi.list).mockResolvedValue([]);
     renderWithProviders(<AIInvestigationPanel />);
     await waitFor(() => {
-      expect(screen.getByText("AI Root Cause Investigation")).toBeInTheDocument();
+      expect(screen.getByText("AI SRE Intelligence")).toBeInTheDocument();
+      expect(screen.getByText("SRE Copilot Q&A")).toBeInTheDocument();
+      expect(screen.getByText("Runbook Generator")).toBeInTheDocument();
       expect(screen.getByText("No incident selected")).toBeInTheDocument();
     });
 

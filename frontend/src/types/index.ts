@@ -71,6 +71,112 @@ export interface Project {
   updated_at: string;
 }
 
+export interface AICopilotResponse {
+  status: string;
+  model_name: string;
+  answer: string | null;
+  cited_records: string[];
+  confidence: number | null;
+  limitations: string | null;
+  error_message: string | null;
+}
+
+export interface AIPostmortemResponse {
+  status: string;
+  model_name: string;
+  incident_id: string;
+  title: string | null;
+  executive_summary: string | null;
+  root_cause: string | null;
+  timeline_summary: string[];
+  recovery_actions_taken: string[];
+  action_items: string[];
+  markdown_report: string | null;
+  error_message: string | null;
+}
+
+export interface AILogSummaryResponse {
+  status: string;
+  model_name: string;
+  total_entries_analyzed: number;
+  summary: string | null;
+  anomalies: string[];
+  affected_components: string[];
+  recommended_checks: string[];
+  error_message: string | null;
+}
+
+export interface AISecurityPriorityItem {
+  vulnerability_id: string;
+  package_name: string;
+  severity: string;
+  recommendation: string;
+}
+
+export interface AISecurityTriageResponse {
+  status: string;
+  model_name: string;
+  scan_id: string | null;
+  risk_summary: string | null;
+  priority_items: AISecurityPriorityItem[];
+  limitations: string | null;
+  error_message: string | null;
+}
+
+export interface AIRunbookResponse {
+  status: string;
+  model_name: string;
+  title: string | null;
+  prechecks: string[];
+  steps: string[];
+  verification_checks: string[];
+  rollback_steps: string[];
+  safety_warnings: string | null;
+  error_message: string | null;
+}
+
+export interface AIDeploymentRiskResponse {
+  status: string;
+  model_name: string;
+  risk_score: number | null;
+  risk_level: string | null;
+  summary: string | null;
+  risk_factors: string[];
+  pre_deploy_checks: string[];
+  rollback_readiness: string | null;
+  error_message: string | null;
+}
+
+export interface AICapacityAdvisorResponse {
+  status: string;
+  model_name: string;
+  summary: string | null;
+  rightsizing_recommendations: string[];
+  estimated_monthly_savings_note: string | null;
+  limitations: string | null;
+  error_message: string | null;
+}
+
+export interface AIAlertTuningResponse {
+  status: string;
+  model_name: string;
+  summary: string | null;
+  noisy_rules: string[];
+  tuning_recommendations: string[];
+  error_message: string | null;
+}
+
+export interface AIReliabilityBriefResponse {
+  status: string;
+  model_name: string;
+  headline: string | null;
+  slo_status: string | null;
+  key_wins: string[];
+  top_risks: string[];
+  priorities: string[];
+  error_message: string | null;
+}
+
 export interface Application {
   id: string;
   project_id: string;
@@ -85,6 +191,112 @@ export interface Application {
   last_http_status: number | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface AICopilotResponse {
+  status: string;
+  model_name: string;
+  answer: string | null;
+  cited_records: string[];
+  confidence: number | null;
+  limitations: string | null;
+  error_message: string | null;
+}
+
+export interface AIPostmortemResponse {
+  status: string;
+  model_name: string;
+  incident_id: string;
+  title: string | null;
+  executive_summary: string | null;
+  root_cause: string | null;
+  timeline_summary: string[];
+  recovery_actions_taken: string[];
+  action_items: string[];
+  markdown_report: string | null;
+  error_message: string | null;
+}
+
+export interface AILogSummaryResponse {
+  status: string;
+  model_name: string;
+  total_entries_analyzed: number;
+  summary: string | null;
+  anomalies: string[];
+  affected_components: string[];
+  recommended_checks: string[];
+  error_message: string | null;
+}
+
+export interface AISecurityPriorityItem {
+  vulnerability_id: string;
+  package_name: string;
+  severity: string;
+  recommendation: string;
+}
+
+export interface AISecurityTriageResponse {
+  status: string;
+  model_name: string;
+  scan_id: string | null;
+  risk_summary: string | null;
+  priority_items: AISecurityPriorityItem[];
+  limitations: string | null;
+  error_message: string | null;
+}
+
+export interface AIRunbookResponse {
+  status: string;
+  model_name: string;
+  title: string | null;
+  prechecks: string[];
+  steps: string[];
+  verification_checks: string[];
+  rollback_steps: string[];
+  safety_warnings: string | null;
+  error_message: string | null;
+}
+
+export interface AIDeploymentRiskResponse {
+  status: string;
+  model_name: string;
+  risk_score: number | null;
+  risk_level: string | null;
+  summary: string | null;
+  risk_factors: string[];
+  pre_deploy_checks: string[];
+  rollback_readiness: string | null;
+  error_message: string | null;
+}
+
+export interface AICapacityAdvisorResponse {
+  status: string;
+  model_name: string;
+  summary: string | null;
+  rightsizing_recommendations: string[];
+  estimated_monthly_savings_note: string | null;
+  limitations: string | null;
+  error_message: string | null;
+}
+
+export interface AIAlertTuningResponse {
+  status: string;
+  model_name: string;
+  summary: string | null;
+  noisy_rules: string[];
+  tuning_recommendations: string[];
+  error_message: string | null;
+}
+
+export interface AIReliabilityBriefResponse {
+  status: string;
+  model_name: string;
+  headline: string | null;
+  slo_status: string | null;
+  key_wins: string[];
+  top_risks: string[];
+  priorities: string[];
+  error_message: string | null;
 }
 
 export interface ContainerMetricItem {
@@ -510,6 +722,112 @@ export interface AutomationRule {
   updated_at: string;
 }
 
+export interface AICopilotResponse {
+  status: string;
+  model_name: string;
+  answer: string | null;
+  cited_records: string[];
+  confidence: number | null;
+  limitations: string | null;
+  error_message: string | null;
+}
+
+export interface AIPostmortemResponse {
+  status: string;
+  model_name: string;
+  incident_id: string;
+  title: string | null;
+  executive_summary: string | null;
+  root_cause: string | null;
+  timeline_summary: string[];
+  recovery_actions_taken: string[];
+  action_items: string[];
+  markdown_report: string | null;
+  error_message: string | null;
+}
+
+export interface AILogSummaryResponse {
+  status: string;
+  model_name: string;
+  total_entries_analyzed: number;
+  summary: string | null;
+  anomalies: string[];
+  affected_components: string[];
+  recommended_checks: string[];
+  error_message: string | null;
+}
+
+export interface AISecurityPriorityItem {
+  vulnerability_id: string;
+  package_name: string;
+  severity: string;
+  recommendation: string;
+}
+
+export interface AISecurityTriageResponse {
+  status: string;
+  model_name: string;
+  scan_id: string | null;
+  risk_summary: string | null;
+  priority_items: AISecurityPriorityItem[];
+  limitations: string | null;
+  error_message: string | null;
+}
+
+export interface AIRunbookResponse {
+  status: string;
+  model_name: string;
+  title: string | null;
+  prechecks: string[];
+  steps: string[];
+  verification_checks: string[];
+  rollback_steps: string[];
+  safety_warnings: string | null;
+  error_message: string | null;
+}
+
+export interface AIDeploymentRiskResponse {
+  status: string;
+  model_name: string;
+  risk_score: number | null;
+  risk_level: string | null;
+  summary: string | null;
+  risk_factors: string[];
+  pre_deploy_checks: string[];
+  rollback_readiness: string | null;
+  error_message: string | null;
+}
+
+export interface AICapacityAdvisorResponse {
+  status: string;
+  model_name: string;
+  summary: string | null;
+  rightsizing_recommendations: string[];
+  estimated_monthly_savings_note: string | null;
+  limitations: string | null;
+  error_message: string | null;
+}
+
+export interface AIAlertTuningResponse {
+  status: string;
+  model_name: string;
+  summary: string | null;
+  noisy_rules: string[];
+  tuning_recommendations: string[];
+  error_message: string | null;
+}
+
+export interface AIReliabilityBriefResponse {
+  status: string;
+  model_name: string;
+  headline: string | null;
+  slo_status: string | null;
+  key_wins: string[];
+  top_risks: string[];
+  priorities: string[];
+  error_message: string | null;
+}
+
 export interface AutomationExecution {
   id: string;
   rule_id: string;
@@ -539,4 +857,110 @@ export interface ScheduledJob {
   last_error: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface AICopilotResponse {
+  status: string;
+  model_name: string;
+  answer: string | null;
+  cited_records: string[];
+  confidence: number | null;
+  limitations: string | null;
+  error_message: string | null;
+}
+
+export interface AIPostmortemResponse {
+  status: string;
+  model_name: string;
+  incident_id: string;
+  title: string | null;
+  executive_summary: string | null;
+  root_cause: string | null;
+  timeline_summary: string[];
+  recovery_actions_taken: string[];
+  action_items: string[];
+  markdown_report: string | null;
+  error_message: string | null;
+}
+
+export interface AILogSummaryResponse {
+  status: string;
+  model_name: string;
+  total_entries_analyzed: number;
+  summary: string | null;
+  anomalies: string[];
+  affected_components: string[];
+  recommended_checks: string[];
+  error_message: string | null;
+}
+
+export interface AISecurityPriorityItem {
+  vulnerability_id: string;
+  package_name: string;
+  severity: string;
+  recommendation: string;
+}
+
+export interface AISecurityTriageResponse {
+  status: string;
+  model_name: string;
+  scan_id: string | null;
+  risk_summary: string | null;
+  priority_items: AISecurityPriorityItem[];
+  limitations: string | null;
+  error_message: string | null;
+}
+
+export interface AIRunbookResponse {
+  status: string;
+  model_name: string;
+  title: string | null;
+  prechecks: string[];
+  steps: string[];
+  verification_checks: string[];
+  rollback_steps: string[];
+  safety_warnings: string | null;
+  error_message: string | null;
+}
+
+export interface AIDeploymentRiskResponse {
+  status: string;
+  model_name: string;
+  risk_score: number | null;
+  risk_level: string | null;
+  summary: string | null;
+  risk_factors: string[];
+  pre_deploy_checks: string[];
+  rollback_readiness: string | null;
+  error_message: string | null;
+}
+
+export interface AICapacityAdvisorResponse {
+  status: string;
+  model_name: string;
+  summary: string | null;
+  rightsizing_recommendations: string[];
+  estimated_monthly_savings_note: string | null;
+  limitations: string | null;
+  error_message: string | null;
+}
+
+export interface AIAlertTuningResponse {
+  status: string;
+  model_name: string;
+  summary: string | null;
+  noisy_rules: string[];
+  tuning_recommendations: string[];
+  error_message: string | null;
+}
+
+export interface AIReliabilityBriefResponse {
+  status: string;
+  model_name: string;
+  headline: string | null;
+  slo_status: string | null;
+  key_wins: string[];
+  top_risks: string[];
+  priorities: string[];
+  error_message: string | null;
 }

@@ -1,6 +1,15 @@
 import { apiClient } from "./client";
 import type {
+  AIAlertTuningResponse,
   AIAnalysis,
+  AICapacityAdvisorResponse,
+  AICopilotResponse,
+  AIDeploymentRiskResponse,
+  AILogSummaryResponse,
+  AIPostmortemResponse,
+  AIReliabilityBriefResponse,
+  AIRunbookResponse,
+  AISecurityTriageResponse,
   AlertItem,
   AlertRule,
   Application,
@@ -204,6 +213,69 @@ export const aiApi = {
   },
   listForIncident: async (incidentId: string): Promise<AIAnalysis[]> => {
     const { data } = await apiClient.get<AIAnalysis[]>(`/ai/incidents/${incidentId}/analyses`);
+    return data;
+  },
+  copilot: async (payload: {
+    question: string;
+    project_id?: string;
+    incident_id?: string;
+  }): Promise<AICopilotResponse> => {
+    const { data } = await apiClient.post<AICopilotResponse>("/ai/copilot", payload);
+    return data;
+  },
+  postmortem: async (incidentId: string): Promise<AIPostmortemResponse> => {
+    const { data } = await apiClient.post<AIPostmortemResponse>("/ai/postmortem", {
+      incident_id: incidentId,
+    });
+    return data;
+  },
+  logSummary: async (payload: {
+    project_id: string;
+    incident_id?: string;
+    query?: string;
+    limit?: number;
+  }): Promise<AILogSummaryResponse> => {
+    const { data } = await apiClient.post<AILogSummaryResponse>("/ai/log-summary", payload);
+    return data;
+  },
+  securityTriage: async (payload: {
+    project_id: string;
+    scan_id?: string;
+  }): Promise<AISecurityTriageResponse> => {
+    const { data } = await apiClient.post<AISecurityTriageResponse>("/ai/security-triage", payload);
+    return data;
+  },
+  runbook: async (payload: {
+    project_id: string;
+    incident_id?: string;
+    scenario?: string;
+  }): Promise<AIRunbookResponse> => {
+    const { data } = await apiClient.post<AIRunbookResponse>("/ai/runbook", payload);
+    return data;
+  },
+  deploymentRisk: async (payload: {
+    project_id: string;
+    deployment_id?: string;
+  }): Promise<AIDeploymentRiskResponse> => {
+    const { data } = await apiClient.post<AIDeploymentRiskResponse>("/ai/deployment-risk", payload);
+    return data;
+  },
+  capacityAdvisor: async (payload: {
+    project_id: string;
+    window_hours?: number;
+  }): Promise<AICapacityAdvisorResponse> => {
+    const { data } = await apiClient.post<AICapacityAdvisorResponse>("/ai/capacity-advisor", payload);
+    return data;
+  },
+  alertTuning: async (payload: { project_id: string }): Promise<AIAlertTuningResponse> => {
+    const { data } = await apiClient.post<AIAlertTuningResponse>("/ai/alert-tuning", payload);
+    return data;
+  },
+  reliabilityBrief: async (payload: {
+    project_id: string;
+    window_hours?: number;
+  }): Promise<AIReliabilityBriefResponse> => {
+    const { data } = await apiClient.post<AIReliabilityBriefResponse>("/ai/reliability-brief", payload);
     return data;
   },
 };
